@@ -1,0 +1,324 @@
+{
+  "name": "agent-hub",
+  "displayName": "agent-hub",
+  "description": "A provider-agnostic VS Code extension for managing MCP servers, agent skills and AI configurations.",
+  "version": "0.1.0",
+  "publisher": "felixkirsche",
+  "license": "MIT",
+  "pricing": "Free",
+  "engines": {
+    "vscode": "^1.95.0",
+    "node": ">=20"
+  },
+  "categories": [
+    "Other",
+    "Machine Learning"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "agent-skills",
+    "copilot",
+    "claude-code",
+    "codex"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FelixKirsche/agent-hub.git"
+  },
+  "bugs": {
+    "url": "https://github.com/FelixKirsche/agent-hub/issues"
+  },
+  "main": "./dist/extension.js",
+  "icon": "resources/icon.png",
+  "activationEvents": [
+    "onView:agentHub.mcpServers",
+    "onView:agentHub.skills",
+    "onView:agentHub.providers"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "agentHub",
+          "title": "agent-hub",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "agentHub": [
+        {
+          "id": "agentHub.mcpServers",
+          "name": "MCP Servers"
+        },
+        {
+          "id": "agentHub.skills",
+          "name": "Skills"
+        },
+        {
+          "id": "agentHub.providers",
+          "name": "AI Providers"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "agentHub.mcpServers",
+        "contents": "No MCP servers found in the detected configurations.\n[Add MCP Server](command:agentHub.addMcpServer)\n[Refresh](command:agentHub.refresh)"
+      },
+      {
+        "view": "agentHub.skills",
+        "contents": "No agent skills found in the detected directories.\n[Create Skill](command:agentHub.addSkill)\n[Refresh](command:agentHub.refresh)"
+      },
+      {
+        "view": "agentHub.providers",
+        "contents": "Providers appear once a configuration file is detected for them.\n[Refresh](command:agentHub.refresh)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "agentHub.refresh",
+        "title": "Refresh",
+        "category": "agent-hub",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "agentHub.addMcpServer",
+        "title": "Add MCP Server",
+        "category": "agent-hub",
+        "icon": "$(add)"
+      },
+      {
+        "command": "agentHub.editMcpServer",
+        "title": "Edit MCP Server",
+        "category": "agent-hub",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "agentHub.deleteMcpServer",
+        "title": "Delete MCP Server",
+        "category": "agent-hub",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "agentHub.toggleMcpServer",
+        "title": "Enable or Disable MCP Server",
+        "category": "agent-hub",
+        "icon": "$(circle-slash)"
+      },
+      {
+        "command": "agentHub.openMcpConfig",
+        "title": "Open MCP Configuration",
+        "category": "agent-hub",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "agentHub.addSkill",
+        "title": "Create Skill",
+        "category": "agent-hub",
+        "icon": "$(add)"
+      },
+      {
+        "command": "agentHub.editSkill",
+        "title": "Edit Skill",
+        "category": "agent-hub",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "agentHub.deleteSkill",
+        "title": "Delete Skill",
+        "category": "agent-hub",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "agentHub.syncSkill",
+        "title": "Sync Skill to Providers",
+        "category": "agent-hub",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "agentHub.openSkillFolder",
+        "title": "Reveal Skill Folder",
+        "category": "agent-hub",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "agentHub.openProviderConfig",
+        "title": "Open Provider Configuration",
+        "category": "agent-hub",
+        "icon": "$(go-to-file)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "agentHub.addMcpServer",
+          "when": "view == agentHub.mcpServers",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentHub.refresh",
+          "when": "view == agentHub.mcpServers || view == agentHub.skills || view == agentHub.providers",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentHub.addSkill",
+          "when": "view == agentHub.skills",
+          "group": "navigation@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "agentHub.editMcpServer",
+          "when": "view == agentHub.mcpServers && viewItem =~ /^mcpServer/",
+          "group": "inline@1"
+        },
+        {
+          "command": "agentHub.deleteMcpServer",
+          "when": "view == agentHub.mcpServers && viewItem =~ /^mcpServer/",
+          "group": "inline@2"
+        },
+        {
+          "command": "agentHub.toggleMcpServer",
+          "when": "view == agentHub.mcpServers && viewItem == mcpServer.toggleable",
+          "group": "inline@3"
+        },
+        {
+          "command": "agentHub.toggleMcpServer",
+          "when": "view == agentHub.mcpServers && viewItem == mcpServer.toggleable",
+          "group": "1_manage@1"
+        },
+        {
+          "command": "agentHub.editMcpServer",
+          "when": "view == agentHub.mcpServers && viewItem =~ /^mcpServer/",
+          "group": "1_manage@2"
+        },
+        {
+          "command": "agentHub.deleteMcpServer",
+          "when": "view == agentHub.mcpServers && viewItem =~ /^mcpServer/",
+          "group": "1_manage@3"
+        },
+        {
+          "command": "agentHub.openMcpConfig",
+          "when": "view == agentHub.mcpServers && viewItem =~ /^mcpServer/",
+          "group": "2_open@1"
+        },
+        {
+          "command": "agentHub.openMcpConfig",
+          "when": "view == agentHub.mcpServers && viewItem == scopeGroup",
+          "group": "2_open@1"
+        },
+        {
+          "command": "agentHub.editSkill",
+          "when": "view == agentHub.skills && viewItem == skill",
+          "group": "inline@1"
+        },
+        {
+          "command": "agentHub.syncSkill",
+          "when": "view == agentHub.skills && viewItem == skill",
+          "group": "inline@2"
+        },
+        {
+          "command": "agentHub.deleteSkill",
+          "when": "view == agentHub.skills && viewItem == skill",
+          "group": "inline@3"
+        },
+        {
+          "command": "agentHub.editSkill",
+          "when": "view == agentHub.skills && viewItem == skill",
+          "group": "1_manage@1"
+        },
+        {
+          "command": "agentHub.syncSkill",
+          "when": "view == agentHub.skills && viewItem == skill",
+          "group": "1_manage@2"
+        },
+        {
+          "command": "agentHub.deleteSkill",
+          "when": "view == agentHub.skills && viewItem == skill",
+          "group": "1_manage@3"
+        },
+        {
+          "command": "agentHub.openSkillFolder",
+          "when": "view == agentHub.skills && viewItem == skill",
+          "group": "2_open@1"
+        },
+        {
+          "command": "agentHub.openProviderConfig",
+          "when": "view == agentHub.providers && (viewItem == provider || viewItem == providerGroup)",
+          "group": "inline@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "agent-hub",
+      "properties": {
+        "agentHub.showGlobalScope": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show global (user-level) MCP servers and skills."
+        },
+        "agentHub.showProjectScope": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show project-level MCP servers and skills."
+        },
+        "agentHub.enabledProviders": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "codex",
+              "claude-code",
+              "copilot",
+              "mistral-vibe"
+            ]
+          },
+          "default": [
+            "codex",
+            "claude-code",
+            "copilot",
+            "mistral-vibe"
+          ],
+          "description": "Providers whose configuration is read and shown."
+        },
+        "agentHub.confirmDestructiveActions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask for confirmation before deleting MCP servers or skills."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "package": "npm run compile && vsce package --no-dependencies",
+    "vscode:prepublish": "npm run compile"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1",
+    "smol-toml": "^1.3.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.5",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.2",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.19.0",
+    "vitest": "^2.1.8"
+  }
+}
