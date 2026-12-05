@@ -14,7 +14,11 @@ import { projectPath, resolveHome } from './paths';
 /**
  * GitHub Copilot reads its native MCP configuration from `$COPILOT_HOME/mcp-config.json`
  * (default `~/.copilot/mcp-config.json`) and from `.mcp.json` in the workspace root. Both use a
- * top-level `mcpServers` object. The deprecated editor-managed `.vscode/mcp.json` is not written.
+ * top-level `mcpServers` object.
+ *
+ * The VS Code Local harness keeps its own project file in `.vscode/mcp.json` with a top-level
+ * `servers` object. It is a non-primary store: existing entries are listed and edited, but new
+ * servers are never created there, so the CLI harness keeps its single project file.
  */
 export class CopilotAdapter implements ProviderAdapter {
   readonly id = 'copilot' as const;
@@ -51,6 +55,20 @@ export class CopilotAdapter implements ProviderAdapter {
           scope: 'project',
           filePath: projectConfig,
           rootKey: 'mcpServers',
+        }),
+      );
+    }
+
+    const editorConfig = projectPath(context, '.vscode', 'mcp.json');
+    if (editorConfig) {
+      stores.push(
+        new JsonMcpStore(this.fs, this.logger, {
+          provider: this.id,
+          scope: 'project',
+          filePath: editorConfig,
+          rootKey: 'servers',
+          stdioType: 'stdio',
+          primary: false,
         }),
       );
     }
