@@ -7,17 +7,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
 ### Added
 
-- Repository documentation: README, contributing guidelines, security policy and changelog.
-- MIT license.
+- Activity Bar container with the sections MCP Servers, Skills and AI Providers.
+- Detection of global and project scope for OpenAI Codex, Claude Code, GitHub Copilot and Mistral
+  Vibe, including shared directories and files.
+- MCP server management: add, edit, delete, rename and enable or disable where the provider
+  supports a toggle, with native QuickPick and InputBox dialogs.
+- Skill management: list, create, edit, delete and copy skills to other providers, skipping
+  identical copies and rejecting conflicting ones.
+- Provider attribution for every server and skill, plus a provider view listing the configuration
+  files and skill directories per provider.
+- File system watchers that refresh the views when configuration files or `SKILL.md` files change.
+- Content-preserving writes: JSONC edits keep comments and unknown properties, TOML edits change
+  only the keys of the affected server.
+- Unit and adapter tests with Vitest, ESLint and Prettier configuration, esbuild build, CI workflow
+  for Linux, macOS and Windows, and VSIX packaging.
 
-### Planned for 0.1.0
-
-- Extension scaffold with activation entry point.
-- Central model for MCP server definitions.
-- Provider adapters for Codex, Mistral Vibe, Claude Code and GitHub Copilot.
-- Management of agent skills in a shared location.
-- Tree view for browsing and editing the managed artifacts.
-
-[Unreleased]: https://github.com/FelixKirsche/agent-hub/commits/main
+[Unreleased]: https://github.com/FelixKirsche/agent-hub/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/FelixKirsche/agent-hub/releases/tag/v0.1.0

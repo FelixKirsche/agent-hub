@@ -4,11 +4,11 @@
 
 The project is in early development. Security fixes are applied to the latest release and to `main`.
 
-| Version | Supported |
-| --- | --- |
-| Latest release | yes |
-| `main` | yes |
-| Older releases | no |
+| Version        | Supported |
+| -------------- | --------- |
+| Latest release | yes       |
+| `main`         | yes       |
+| Older releases | no        |
 
 ## Reporting a vulnerability
 

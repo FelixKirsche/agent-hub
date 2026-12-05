@@ -27,8 +27,9 @@ format is affected and whether the change is generic or provider-specific.
 5. Run the checks locally before pushing:
 
    ```bash
+   npm run typecheck
    npm run lint
-   npm run compile
+   npm run format:check
    npm test
    ```
 
@@ -40,8 +41,10 @@ the pull request instead of moving it to private channels.
 ## Code style
 
 - TypeScript with `strict` enabled; avoid `any` and non-null assertions.
-- Formatting is defined by [.editorconfig](.editorconfig) and ESLint. Two spaces, LF line endings,
-  UTF-8.
+- Formatting is defined by [.editorconfig](.editorconfig) and Prettier. Two spaces, LF line
+  endings, UTF-8. Run `npm run format` before committing.
+- Keep VS Code APIs inside `src/presentation`, and domain/application code free of `vscode`
+  imports so it stays testable.
 - Public functions and exported types get a short TSDoc comment explaining intent, not mechanics.
 - Comments are written in English.
 
@@ -60,12 +63,13 @@ parentheses.
 
 ## Provider adapters
 
-New providers implement the existing adapter interface and must not require changes to shared UI or
-storage code. Include:
+New providers implement `ProviderAdapter` and must not require changes to shared UI or storage
+code. Include:
 
-- a table entry in the README,
-- fixtures for the provider's configuration format,
-- tests for reading and writing that format.
+- a table entry in the README with the documented configuration paths,
+- a Zod schema for the provider's format,
+- tests for reading and writing that format against a temporary directory,
+- the provider's real capabilities — do not add actions the format cannot express.
 
 ## License
 

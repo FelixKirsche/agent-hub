@@ -1,123 +1,136 @@
 # agent-hub
 
+[![CI](https://github.com/FelixKirsche/agent-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/FelixKirsche/agent-hub/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/language-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
-[![VS Code](https://img.shields.io/badge/platform-VS%20Code-007acc.svg)](https://code.visualstudio.com/)
+
+**One place for all your AI agents, MCP servers and skills.**
 
 A provider-agnostic VS Code extension for managing MCP servers, agent skills and AI configurations.
 
-## Overview
-
-AI coding assistants each keep their own configuration files, folders and conventions for MCP
-servers, skills and agent settings. Keeping several of them in sync by hand is tedious and error
-prone: the same server ends up defined three times, a skill is copied around, and nobody remembers
-which file is the source of truth.
-
-`agent-hub` treats those artifacts as shared, provider-independent assets and manages them from a
-single place inside VS Code.
-
-> **Status:** pre-alpha. The repository scaffold is in progress; the sections below describe the
-> intended structure and behaviour of the first release.
+`agent-hub` adds a single icon to the Activity Bar with three sections — MCP Servers, Skills and AI
+Providers. It reads the configurations that Codex, Claude Code, GitHub Copilot and Mistral Vibe
+already use, shows them in one tree and writes changes back into the original files.
 
 ## Features
 
-- **MCP servers** – browse, add, edit and remove Model Context Protocol servers from one central
-  list instead of editing each provider's configuration format separately.
-- **Agent skills** – keep skills in a single managed location and expose them to the providers
-  that support them.
-- **AI configuration** – inspect and maintain the provider settings that control agents, models and
-  tooling behaviour.
-- **Provider-agnostic** – a provider is a plugin-style target, not a special case in the UI. Adding
-  support for another tool does not change how the hub works.
-- **Plain-text configuration** – everything the extension touches stays human-readable and
-  reviewable, so configurations can be versioned in Git like any other project file.
+- **One icon, three sections** – a native tree view for MCP servers, agent skills and AI providers,
+  built with `TreeDataProvider`, commands and context menus. No webviews.
+- **Global and project scope** – user-level configuration and workspace configuration are detected
+  automatically and shown separately.
+- **MCP server management** – add, edit, delete and — where the provider format supports it —
+  enable or disable servers. The same server defined for several providers appears once, with its
+  providers listed.
+- **Skill management** – list, create, edit and delete skills, and copy a skill to other providers.
+  Copies with identical content are recognised, so syncing twice does not create duplicates.
+- **Provider attribution** – every server and skill shows which providers read it, and the AI
+  Providers view lists the servers, skills and configuration files per provider.
+- **Live updates** – file system watchers refresh the views when a configuration or a `SKILL.md`
+  changes outside VS Code.
+- **Careful writes** – JSON and JSONC files are edited surgically, so comments, formatting and
+  unknown properties survive. TOML edits only touch the keys of the affected server. Unknown
+  properties are always kept.
 
 ## Supported providers
 
-| Provider | MCP servers | Agent skills |
-| --- | --- | --- |
-| Codex | planned | planned |
-| Mistral Vibe | planned | planned |
-| Claude Code | planned | planned |
-| GitHub Copilot | planned | planned |
+All paths below are the ones the providers document themselves. `~` stands for the home directory,
+`<repo>` for the first workspace folder.
 
-Provider support is expressed through adapters, so each capability is implemented per provider
-rather than assumed globally. The table is updated as adapters land.
+| Provider       | MCP configuration                                                                       | Enable/disable                                                                                      | Skill directories                                                                    |
+| -------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| OpenAI Codex   | `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`), `<repo>/.codex/config.toml` | `enabled = false` in the server table                                                               | `~/.agents/skills`, `<repo>/.agents/skills`                                          |
+| Claude Code    | `~/.claude.json` (`mcpServers`, user scope), `<repo>/.mcp.json` (project scope)         | `disabledMcpServers` in `~/.claude.json`, `disabledMcpjsonServers` in `.claude/settings.local.json` | `~/.claude/skills`, `<repo>/.claude/skills`                                          |
+| GitHub Copilot | `~/.copilot/mcp-config.json` (or `$COPILOT_HOME`), `<repo>/.mcp.json`                   | not supported by the file format                                                                    | `~/.copilot/skills`, `<repo>/.github/skills`                                         |
+| Mistral Vibe   | `~/.vibe/config.toml` (or `$VIBE_HOME`), nearest `.vibe/config.toml`                    | not supported by the file format                                                                    | `~/.vibe/skills`, `~/.agents/skills`, `<repo>/.vibe/skills`, `<repo>/.agents/skills` |
 
-## Technology stack
+Shared directories are shown once. `.agents/skills` is read by both Codex and Mistral Vibe, and the
+workspace `.mcp.json` is read by both Claude Code and GitHub Copilot, so these entries appear with
+two providers instead of two copies.
 
-- **TypeScript** – strict mode, no runtime dependencies where avoidable.
-- **Node.js** – build tooling and extension host runtime.
-- **VS Code Extension API** – commands, tree views and configuration UI.
-- **esbuild** – bundling of the extension entry point.
+### Configured, not connected
+
+`agent-hub` is a configuration manager. It shows whether a server is configured and whether its
+provider format marks it as disabled. It never starts a server and never claims that a server is
+connected or healthy. Connection state lives in the provider's own runtime and is not part of the
+files this extension reads.
+
+### Known gaps
+
+- Claude Code's _local_ MCP scope (`~/.claude.json` → `projects[<cwd>].mcpServers`) is not listed.
+- The deprecated editor-managed Copilot format (`.vscode/mcp.json` / profile `mcp.json` with a
+  `servers` object) is not written; the native `mcpServers` files are.
+- Only the first workspace folder is treated as the project scope.
+- HTTP headers for MCP servers are preserved but not editable in the dialogs.
 
 ## Installation
 
-The extension is not yet published to the Visual Studio Marketplace. Until it is, run it from
-source:
-
-1. Clone the repository.
-
-   ```bash
-   git clone https://github.com/FelixKirsche/agent-hub.git
-   cd agent-hub
-   ```
-
-2. Install dependencies and build.
-
-   ```bash
-   npm install
-   npm run compile
-   ```
-
-3. Open the folder in VS Code and press `F5` to launch the Extension Development Host.
-
-Once the first release is available, the extension can be installed from a packaged `.vsix` file:
+Build and install the extension from source:
 
 ```bash
-code --install-extension agent-hub-<version>.vsix
+git clone https://github.com/FelixKirsche/agent-hub.git
+cd agent-hub
+npm ci
+npm run package
+code --install-extension agent-hub-0.1.0.vsix
 ```
 
-## Development setup
+During development, press `F5` in VS Code to start an Extension Development Host with the extension
+loaded.
 
-### Prerequisites
+## Development
 
-- Node.js 20 or newer
-- npm
-- Visual Studio Code
-
-### Getting started
+Requirements: Node.js 20 or newer, npm and VS Code 1.95 or newer.
 
 ```bash
-npm install        # install dependencies
-npm run watch      # rebuild on change
-npm run lint       # lint the sources
-npm test           # run the test suite
+npm ci
+npm run watch        # rebuild on change
+npm run typecheck    # tsc --noEmit
+npm run lint         # ESLint
+npm run format:check # Prettier
+npm test             # Vitest
+npm run package      # build the VSIX
 ```
 
-Press `F5` in VS Code to start a debug session with a clean Extension Development Host and run the
-extension against a scratch workspace.
+### Architecture
 
-### Planned project layout
+A lightweight clean architecture keeps the VS Code API out of the logic that can be tested:
 
 ```text
 src/
-  extension.ts      extension entry point (activate / deactivate)
-  providers/        provider adapters
-  mcp/              MCP server model and configuration handling
-  skills/           agent skill handling
-  ui/               tree views, commands and webviews
+  domain/          vocabulary and merge rules (no VS Code, no Node APIs)
+  application/     ports, services for MCP servers and skills
+  infrastructure/  file system, JSON/TOML writers, provider adapters
+  presentation/    tree views, commands, dialogs, watchers
 ```
+
+- **Domain** holds `McpServer`, `Skill`, scopes and the merge rules that make one server out of
+  several provider entries.
+- **Application** defines the ports (`FileSystemPort`, `McpConfigStore`, `ProviderAdapter`) and the
+  two services that implement add, edit, delete, toggle and skill synchronisation.
+- **Infrastructure** implements those ports: a line-oriented TOML editor, a JSONC editor built on
+  `jsonc-parser`, and one adapter per provider.
+- **Presentation** contains everything that talks to VS Code.
+
+### Adding a provider
+
+Implement `ProviderAdapter` (identifier, label, capabilities, MCP stores, skill directories) and add
+it to `createProviderAdapters`. The services, tree views and commands pick it up without further
+changes; the capability flags decide which actions are offered.
+
+### Tests
+
+Vitest covers the domain rules, input parsing, the TOML and JSON editors and the adapters. Adapter
+tests run against real files in a temporary home directory, so they verify the exact on-disk format
+of every provider without touching your real configuration.
 
 ## Contributing
 
-Bug reports and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Bug reports and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
-Do not report vulnerabilities through public issues. See [SECURITY.md](SECURITY.md) for the
-disclosure process.
+Configuration files may contain secrets. `agent-hub` never displays environment values and never
+logs them. Please report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE)
