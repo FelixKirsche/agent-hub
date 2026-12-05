@@ -38,6 +38,11 @@ export interface McpConfigStore {
   readonly provider: ProviderId;
   readonly scope: Scope;
   readonly filePath: string;
+  /**
+   * Whether new servers may be created here. Extra stores that only mirror an existing
+   * configuration (for example Claude Code's local scope) set this to false.
+   */
+  readonly primary?: boolean;
   list(): Promise<McpServerDefinition[]>;
   save(definition: McpServerDefinition): Promise<void>;
   remove(name: string): Promise<void>;

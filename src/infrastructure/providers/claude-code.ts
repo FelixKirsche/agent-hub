@@ -12,9 +12,10 @@ import { DisabledListToggleWriter, JsonMcpStore } from './json-store';
 import { projectPath } from './paths';
 
 /**
- * Claude Code keeps MCP servers in `.mcp.json` (project) and in `~/.claude.json` (user scope).
- * Disabled servers are recorded per project in `~/.claude.json`; project-scoped servers use the
- * approval list in `.claude/settings.local.json`.
+ * Claude Code keeps MCP servers in `~/.claude.json` (user scope), in the same file under
+ * `projects[<project>].mcpServers` (local scope) and in `.mcp.json` (project scope). Disabled
+ * servers are recorded per project in `~/.claude.json`; project-scoped servers use the approval
+ * list in `.claude/settings.local.json`.
  */
 export class ClaudeCodeAdapter implements ProviderAdapter {
   readonly id = 'claude-code' as const;
@@ -51,6 +52,24 @@ export class ClaudeCodeAdapter implements ProviderAdapter {
           : undefined,
       }),
     );
+
+    if (workspaceRoot) {
+      stores.push(
+        new JsonMcpStore(this.fs, this.logger, {
+          provider: this.id,
+          scope: 'project',
+          filePath: userConfig,
+          rootKey: 'mcpServers',
+          rootPointer: ['projects', workspaceRoot, 'mcpServers'],
+          primary: false,
+          toggle: new DisabledListToggleWriter(this.fs, userConfig, [
+            'projects',
+            workspaceRoot,
+            'disabledMcpServers',
+          ]),
+        }),
+      );
+    }
 
     const projectConfig = projectPath(context, '.mcp.json');
     if (projectConfig && workspaceRoot) {

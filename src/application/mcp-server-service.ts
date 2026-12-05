@@ -156,7 +156,9 @@ export class McpServerService {
     providers: readonly ProviderId[],
   ): Promise<BoundStore[]> {
     const stores = await this.boundStores(context, { providers, scopes: [scope] });
-    return dedupeByPath(stores.filter(({ store }) => store.scope === scope));
+    return dedupeByPath(
+      stores.filter(({ store }) => store.scope === scope && store.primary !== false),
+    );
   }
 
   private async boundStores(

@@ -175,6 +175,26 @@ describe('providers against real files', () => {
     });
   });
 
+  it('writes Copilot stdio servers as type local and reads them back', async () => {
+    const { mcp } = services();
+    await mcp.save(context, {
+      name: 'playwright',
+      scope: 'global',
+      providers: ['copilot'],
+      definition: { transport: 'stdio', command: 'npx', args: ['server'], env: {} },
+    });
+
+    const file = path.join(home, '.copilot', 'mcp-config.json');
+    const parsed = JSON.parse(await readFile(file, 'utf8')) as {
+      mcpServers: Record<string, { type: string }>;
+    };
+    expect(parsed.mcpServers.playwright?.type).toBe('local');
+
+    const listed = await mcp.list(context);
+    const server = listed.items.find((item) => item.providers.includes('copilot'));
+    expect(server?.definition.transport).toBe('stdio');
+  });
+
   it('creates and syncs skills, skipping identical copies and rejecting conflicts', async () => {
     const { skills } = services();
     const created = await skills.create(context, {

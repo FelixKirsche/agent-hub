@@ -35,6 +35,8 @@ Run `typecheck`, `lint`, `format:check` and `test` before proposing a commit.
   `src/domain`, `src/application` and `src/infrastructure`.
 - A new provider implements `ProviderAdapter` and is registered in `createProviderAdapters`.
   Capability flags are part of the adapter, not of the UI.
+- Stores that only mirror an existing configuration (for example Claude Code's local scope) set
+  `primary: false`, so new servers are never created there.
 
 ## Quality rules
 
