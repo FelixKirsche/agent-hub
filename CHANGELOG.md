@@ -7,6 +7,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Claude Code local scope: servers from `~/.claude.json` → `projects[<repo>].mcpServers` are listed
+  with project scope and can be edited, removed and toggled; new project servers still go to
+  `.mcp.json`.
+- Editor-managed Copilot configuration `.vscode/mcp.json` is detected and managed when it exists.
+- HTTP headers can be edited in the MCP server dialogs; existing values are never displayed.
+
+### Changed
+
+- Provider selection in the add and sync dialogs respects `agentHub.enabledProviders`.
+- TOML edits refuse keys that span several lines or are defined as a sub-table instead of writing a
+  broken file.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

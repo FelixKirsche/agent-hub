@@ -16,10 +16,12 @@ already use, shows them in one tree and writes changes back into the original fi
 - **One icon, three sections** – a native tree view for MCP servers, agent skills and AI providers,
   built with `TreeDataProvider`, commands and context menus. No webviews.
 - **Global and project scope** – user-level configuration and workspace configuration are detected
-  automatically and shown separately.
+  automatically and shown separately. The provider list can be restricted with
+  `agentHub.enabledProviders`.
 - **MCP server management** – add, edit, delete and — where the provider format supports it —
   enable or disable servers. The same server defined for several providers appears once, with its
-  providers listed.
+  providers listed. HTTP headers can be edited as a `Header=value` list; existing values are never
+  shown back.
 - **Skill management** – list, create, edit and delete skills, and copy a skill to other providers.
   Copies with identical content are recognised, so syncing twice does not create duplicates.
 - **Provider attribution** – every server and skill shows which providers read it, and the AI

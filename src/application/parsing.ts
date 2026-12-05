@@ -47,9 +47,9 @@ export function parseArguments(input: string): string[] {
   return args;
 }
 
-/** Parses `KEY=value, KEY2=value2` into an environment map. */
-export function parseEnvironment(input: string): Record<string, string> {
-  const environment: Record<string, string> = {};
+/** Splits `KEY=value, KEY2=value2` into trimmed key/value pairs. */
+function splitKeyValuePairs(input: string): Array<{ key: string; value: string }> {
+  const pairs: Array<{ key: string; value: string }> = [];
   for (const entry of input.split(/[,\n]/)) {
     const trimmed = entry.trim();
     if (trimmed === '') {
@@ -59,14 +59,52 @@ export function parseEnvironment(input: string): Record<string, string> {
     if (separator <= 0) {
       throw new Error('Expected KEY=value pairs separated by commas.');
     }
-    const key = trimmed.slice(0, separator).trim();
-    const value = trimmed.slice(separator + 1).trim();
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
-      throw new Error(`"${key}" is not a valid environment variable name.`);
+    pairs.push({
+      key: trimmed.slice(0, separator).trim(),
+      value: trimmed.slice(separator + 1).trim(),
+    });
+  }
+  return pairs;
+}
+
+/** Parses `KEY=value, KEY2=value2` into an environment map. */
+export function parseEnvironment(input: string): Record<string, string> {
+  const environment: Record<string, string> = {};
+  for (const pair of splitKeyValuePairs(input)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(pair.key)) {
+      throw new Error(`"${pair.key}" is not a valid environment variable name.`);
     }
-    environment[key] = value;
+    environment[pair.key] = pair.value;
   }
   return environment;
+}
+
+const HEADER_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+/**
+ * Parses `Header=value, Header2=value2` into a header map. Error messages never repeat the
+ * input, because header values are usually credentials.
+ */
+export function parseHeaders(input: string): Record<string, string> {
+  const headers: Record<string, string> = {};
+  for (const pair of splitKeyValuePairs(input)) {
+    if (!HEADER_NAME_PATTERN.test(pair.key)) {
+      throw new Error('Header names may only contain letters, digits, dashes and underscores.');
+    }
+    headers[pair.key] = pair.value;
+  }
+  return headers;
+}
+
+/**
+ * Merges header updates over the existing headers. Keys that are not part of `updated` keep their
+ * current value, so an empty update leaves the existing headers untouched.
+ */
+export function mergeHeaders(
+  existing: Readonly<Record<string, string>>,
+  updated: Readonly<Record<string, string>>,
+): Record<string, string> {
+  return { ...existing, ...updated };
 }
 
 /** Only key names are shown back to the user; values are never displayed. */

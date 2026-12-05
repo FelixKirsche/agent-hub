@@ -6,10 +6,12 @@ import { SCOPE_LABELS } from '../domain/model';
 import {
   formatArguments,
   formatEnvironmentKeys,
+  mergeHeaders,
   parseArguments,
   parseEnvironment,
+  parseHeaders,
 } from '../application/parsing';
-import { currentContext } from './context';
+import { currentContext, currentSelection } from './context';
 
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -43,12 +45,28 @@ export async function askScope(): Promise<Scope | undefined> {
   return picked?.scope;
 }
 
+/** Providers are only offered when `agentHub.enabledProviders` lists them; unset means all. */
+export function filterEnabledAdapters(
+  adapters: readonly ProviderAdapter[],
+  enabled: readonly ProviderId[] | undefined,
+): ProviderAdapter[] {
+  return adapters.filter((adapter) => !enabled || enabled.includes(adapter.id));
+}
+
 export async function askProviders(
   adapters: readonly ProviderAdapter[],
   defaults?: readonly ProviderId[],
 ): Promise<ProviderId[] | undefined> {
+  const candidates = filterEnabledAdapters(adapters, currentSelection().providers);
+  if (candidates.length === 0) {
+    void vscode.window.showWarningMessage(
+      'No providers are enabled. Enable at least one provider in agentHub.enabledProviders.',
+    );
+    return undefined;
+  }
+
   const picked = await vscode.window.showQuickPick(
-    adapters.map((adapter) => ({
+    candidates.map((adapter) => ({
       label: adapter.label,
       description:
         adapter.capabilities.mcpServers || adapter.capabilities.skills ? '' : 'read only',
@@ -93,6 +111,11 @@ export async function askMcpServerDraft(existing?: {
         value: 'stdio' as const,
       },
       { label: 'http', description: 'Remote server reached over HTTP', value: 'http' as const },
+      {
+        label: 'sse',
+        description: 'Remote server reached over Server-Sent Events',
+        value: 'sse' as const,
+      },
     ],
     {
       title: 'Transport',
@@ -150,6 +173,8 @@ export async function askMcpServerDraft(existing?: {
     }
   }
 
+  const transportUnchanged = existing?.definition.transport === transport.value;
+
   const existingEnv = existing?.definition.env ?? {};
   const existingKeys = formatEnvironmentKeys(existingEnv);
   const envInput = await vscode.window.showInputBox({
@@ -177,6 +202,41 @@ export async function askMcpServerDraft(existing?: {
     return undefined;
   }
 
+  // Remote transports can send headers; stdio keeps whatever the unchanged transport already had.
+  let headers: Record<string, string> | undefined;
+  if (transport.value === 'http' || transport.value === 'sse') {
+    const existingHeaders = existing?.definition.headers ?? {};
+    const existingHeaderKeys = formatEnvironmentKeys(existingHeaders);
+    const headerInput = await vscode.window.showInputBox({
+      title: 'Headers',
+      prompt: existingHeaderKeys
+        ? `Header=value, comma separated. Leave empty to keep: ${existingHeaderKeys}`
+        : 'Optional: Header=value, comma separated. Values are stored in the configuration file.',
+      placeHolder: 'X-Api-Key=..., Accept=application/json',
+      password: false,
+    });
+    if (headerInput === undefined) {
+      return undefined;
+    }
+
+    try {
+      const merged = mergeHeaders(
+        existingHeaders,
+        headerInput.trim() === '' ? {} : parseHeaders(headerInput),
+      );
+      headers = Object.keys(merged).length > 0 ? merged : undefined;
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        error instanceof Error ? error.message : 'Invalid header input.',
+      );
+      return undefined;
+    }
+  } else if (transportUnchanged && existing) {
+    headers = existing.definition.headers ? { ...existing.definition.headers } : undefined;
+  } else {
+    headers = undefined;
+  }
+
   return {
     name,
     definition: {
@@ -185,7 +245,7 @@ export async function askMcpServerDraft(existing?: {
       args,
       url,
       env,
-      headers: existing?.definition.headers,
+      headers,
       enabled: existing?.definition.enabled ?? true,
     },
   };
